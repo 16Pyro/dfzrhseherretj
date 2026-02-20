@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HELLCAT JACKPOT | hellcat_monkeyyy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background: #0f0f0f;
+      color: #d0d0d0;
+      font-family: 'Roboto Mono', monospace;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+    }
+    .main-content { flex: 3; min-width: 300px; }
+    .sidebar { flex: 1; min-width: 280px; }
+    header {
+      text-align: center;
+      padding: 60px 20px 40px;
+      border-bottom: 1px solid #222;
+    }
+    h1 {
+      font-size: 3.5rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+    .tagline {
+      font-size: 1.3rem;
+      color: #aaaaaa;
+    }
+    .pot-card {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 30px;
+      text-align: center;
+      margin: 30px 0;
+    }
+    .pot-title {
+      font-size: 1.4rem;
+      color: #bbbbbb;
+      margin-bottom: 15px;
+    }
+    #pot {
+      font-size: 4rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .loading {
+      font-size: 1.8rem;
+      color: #777;
+    }
+    .btn {
+      background: #333;
+      color: #ddd;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 1.2rem;
+      padding: 12px 30px;
+      margin: 10px;
+      border: 1px solid #555;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn:hover {
+      background: #444;
+      border-color: #777;
+    }
+    .info {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 30px 0;
+      font-size: 1.1rem;
+      color: #cccccc;
+      text-align: center;
+    }
+    .pays-section {
+      margin-top: 20px;
+    }
+    .pays-title {
+      font-size: 1.6rem;
+      color: #ffffff;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    .pay-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    .pay-card {
+      background: #1e1e1e;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      padding: 15px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .pay-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #444;
+      border: 1px solid #555;
+      flex-shrink: 0;
+    }
+    .pay-info {
+      flex: 1;
+    }
+    .pay-user {
+      font-size: 1.2rem;
+      color: #ffffff;
+      font-weight: 500;
+    }
+    .pay-amount {
+      font-size: 1.3rem;
+      color: #00cc99;
+      font-weight: 500;
+    }
+    .pay-time {
+      font-size: 0.9rem;
+      color: #888;
+    }
+    footer {
+      text-align: center;
+      padding: 40px 20px;
+      color: #666;
+      font-size: 0.95rem;
+      border-top: 1px solid #222;
+    }
+    @media (max-width: 900px) {
+      .container { flex-direction: column; }
+      .sidebar { order: -1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>HELLCAT JACKPOT</h1>
+    <p class="tagline">hellcat_monkeyyy • Real Incoming Pays</p>
+  </header>
+
+  <div class="container">
+    <div class="main-content">
+      <div class="pot-card">
+        <div class="pot-title">YOUR CURRENT BALANCE (from pays)</div>
+        <div id="pot" class="loading">Loading...</div>
+      </div>
+
+      <div style="text-align:center;">
+        <a href="https://discord.com/invite/donutsmp" target="_blank" class="btn">JOIN DISCORD & PAY</a>
+        <a href="minecraft://donutsmp.net" class="btn">JOIN SERVER</a>
+      </div>
+
+      <div class="info">
+        Balance updates when players /pay hellcat_monkeyyy.<br>
+        Recent pays pulled from transaction history (if endpoint available).<br>
+        Check browser console (F12) for API details/errors.
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="pays-section">
+        <h2 class="pays-title">RECENT PAYS TO YOU</h2>
+        <div class="pay-list" id="payList"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Towanda, PA • hellcat_monkeyyy • Simple tracker • Not official
+  </footer>
+
+  <script>
+    const API_KEY = '2bca093fba6f4da7a6d87385cd54e25c';
+    const USERNAME = 'hellcat_monkeyyy'.toLowerCase();
+    let seenTxIds = new Set();
+
+    async function fetchData() {
+      await fetchBalance();
+      await fetchTransactions();
+    }
+
+    async function fetchBalance() {
+      const potEl = document.getElementById('pot');
+      potEl.classList.add('loading');
+      potEl.textContent = 'Loading balance...';
+
+      const urls = [
+        'https://api.donutsmp.net/leaderboard/money?page=1',
+        'https://api.donutsmp.net/v1/leaderboard/money?page=1',
+        `https://api.donutsmp.net/v1/players/${USERNAME}`,
+        `https://api.donutsmp.net/players/${USERNAME}`
+      ];
+
+      for (let url of urls) {
+        try {
+          const res = await fetch(url, { headers: { 'Authorization': `Bearer ${API_KEY}` } });
+          if (!res.ok) continue;
+          const data = await res.json();
+          console.log('Balance from:', url, data);
+
+          let balance = 0;
+          if (Array.isArray(data) || data.leaderboard || data.data) {
+            const lb = data.leaderboard || data.data || data;
+            const entry = lb.find(e => (e.username || e.name || '').toLowerCase() === USERNAME);
+            balance = entry ? (entry.balance || entry.money || entry.value || 0) : 0;
+          } else {
+            balance = data.balance || data.money || data.totalMoney || 0;
+          }
+
+          if (balance > 0) {
+            potEl.classList.remove('loading');
+            potEl.textContent = balance.toLocaleString() + ' $';
+            return;
+          }
+        } catch (e) { console.error('Balance error:', e); }
+      }
+      potEl.classList.remove('loading');
+      potEl.textContent = 'Failed to load balance';
+    }
+
+    async function fetchTransactions() {
+      const list = document.getElementById('payList');
+      list.innerHTML = ''; // clear on refresh
+
+      const txUrls = [
+        `https://api.donutsmp.net/v1/transactions`,
+        `https://api.donutsmp.net/v1/transactions?player=${USERNAME}`,
+        `https://api.donutsmp.net/v1/player/transactions`,
+        `https://api.donutsmp.net/v1/economy/transactions`,
+        `https://api.donutsmp.net/v1/history`,
+        `https://api.donutsmp.net/v1/transactionhistory`,
+        `https://api.donutsmp.net/v1/transactions/${USERNAME}`
+      ];
+
+      let found = false;
+      for (let url of txUrls) {
+        try {
+          const res = await fetch(url, { headers: { 'Authorization': `Bearer ${API_KEY}` } });
+          if (!res.ok) continue;
+          const data = await res.json();
+          console.log('TX success from:', url, data);
+
+          const txs = Array.isArray(data) ? data : (data.transactions || data.history || data.data || []);
+          const incoming = txs.filter(tx => 
+            (tx.receiver || tx.to || tx.target || '').toLowerCase() === USERNAME &&
+            tx.amount > 0
+          ).slice(0, 15); // limit to recent
+
+          if (incoming.length > 0) {
+            found = true;
+            incoming.forEach(tx => {
+              const txId = tx.id || tx.timestamp || `${tx.sender}${tx.amount}${tx.time || ''}`;
+              if (seenTxIds.has(txId)) return;
+              seenTxIds.add(txId);
+
+              const timeStr = tx.timestamp ? new Date(tx.timestamp).toLocaleString() : 'recent';
+              addPayCard({
+                user: tx.sender || tx.from || tx.player || 'Unknown',
+                amount: tx.amount,
+                time: timeStr
+              });
+            });
+          }
+          if (found) break;
+        } catch (e) { console.error('TX error on ' + url + ':', e); }
+      }
+
+      if (!found) {
+        const note = document.createElement('div');
+        note.style.padding = '20px';
+        note.style.color = '#888';
+        note.style.textAlign = 'center';
+        note.textContent = 'No transaction history available (endpoint not found). Check console or ask server devs for the correct path.';
+        list.appendChild(note);
+      }
+    }
+
+    function addPayCard(pay) {
+      const list = document.getElementById('payList');
+      const card = document.createElement('div');
+      card.className = 'pay-card';
+      card.innerHTML = `
+        <div class="pay-avatar"></div>
+        <div class="pay-info">
+          <div class="pay-user">${pay.user}</div>
+          <div class="pay-amount">+${pay.amount.toLocaleString()} $</div>
+          <div class="pay-time">${pay.time}</div>
+        </div>
+      `;
+      list.prepend(card);
+      if (list.children.length > 20) list.removeChild(list.lastChild);
+    }
+
+    fetchData();
+    setInterval(fetchData, 60000); // refresh every minute
+  </script>
+
+</body>
+</html>
